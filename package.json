@@ -1,0 +1,20 @@
+{
+  "name": "activated-sludge-simulator",
+  "version": "1.0.0",
+  "description": "污水处理活性污泥模拟全栈应用",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "start:cluster": "node cluster.js",
+    "start:debug": "PORT=3000 node server.js",
+    "test": "node test/simulation.test.js",
+    "test:diagnosis": "node test/diagnosis.test.js",
+    "test:api": "node test/api.test.js",
+    "test:all": "node test/simulation.test.js && node test/diagnosis.test.js",
+    "init-db": "node src/database.js"
+  },
+  "dependencies": {
+    "sql.js": "^1.11.0",
+    "express": "^4.21.0"
+  }
+}

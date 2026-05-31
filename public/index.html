@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>污水处理活性污泥模拟系统</title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <header>
+    <h1>污水处理活性污泥模拟系统</h1>
+    <p class="subtitle">基于简化ASM1模型 | Activated Sludge Model No.1</p>
+  </header>
+
+  <main>
+    <section class="canvas-section">
+      <canvas id="simCanvas" width="960" height="520"></canvas>
+    </section>
+
+    <section class="controls-results">
+      <div class="panel controls-panel">
+        <h2>操作参数</h2>
+        <div class="control-group">
+          <label for="returnRatio">回流比 (R/Q)</label>
+          <div class="slider-row">
+            <input type="range" id="returnRatio" min="0.1" max="2.0" step="0.05" value="0.5">
+            <span id="returnRatioVal" class="val-display">0.50</span>
+          </div>
+        </div>
+        <div class="control-group">
+          <label for="aerationRate">曝气量 (m³/h)</label>
+          <div class="slider-row">
+            <input type="range" id="aerationRate" min="0.5" max="5.0" step="0.1" value="2.0">
+            <span id="aerationRateVal" class="val-display">2.0</span>
+          </div>
+        </div>
+        <div class="control-group">
+          <label for="influentCOD">进水COD (mg/L)</label>
+          <div class="slider-row">
+            <input type="range" id="influentCOD" min="100" max="600" step="10" value="300">
+            <span id="influentCODVal" class="val-display">300</span>
+          </div>
+        </div>
+        <div class="control-group">
+          <label for="influentNH4N">进水NH₄⁺-N (mg/L)</label>
+          <div class="slider-row">
+            <input type="range" id="influentNH4N" min="10" max="60" step="1" value="35">
+            <span id="influentNH4NVal" class="val-display">35</span>
+          </div>
+        </div>
+        <div class="control-group">
+          <label for="hrt">水力停留时间 HRT (h)</label>
+          <div class="slider-row">
+            <input type="range" id="hrt" min="2" max="12" step="0.5" value="6">
+            <span id="hrtVal" class="val-display">6.0</span>
+          </div>
+        </div>
+        <div class="control-group">
+          <label for="srt">污泥龄 SRT (d)</label>
+          <div class="slider-row">
+            <input type="range" id="srt" min="3" max="25" step="1" value="10">
+            <span id="srtVal" class="val-display">10</span>
+          </div>
+        </div>
+        <div class="control-group">
+          <label for="temperature">温度 (°C)</label>
+          <div class="slider-row">
+            <input type="range" id="temperature" min="5" max="35" step="1" value="20">
+            <span id="temperatureVal" class="val-display">20</span>
+          </div>
+        </div>
+        <div class="btn-row">
+          <button id="btnSave" class="btn btn-primary">保存快照</button>
+          <button id="btnReset" class="btn btn-secondary">重置参数</button>
+        </div>
+      </div>
+
+      <div class="panel results-panel">
+        <h2>模拟结果</h2>
+        <div class="result-grid">
+          <div class="result-card cod-card">
+            <div class="result-label">COD去除率</div>
+            <div class="result-value" id="codRemoval">--</div>
+            <div class="result-unit">%</div>
+            <div class="result-sub">出水COD: <span id="codEffluent">--</span> mg/L</div>
+          </div>
+          <div class="result-card nh4n-card">
+            <div class="result-label">NH₄⁺-N去除率</div>
+            <div class="result-value" id="nh4nRemoval">--</div>
+            <div class="result-unit">%</div>
+            <div class="result-sub">出水NH₄⁺-N: <span id="nh4nEffluent">--</span> mg/L</div>
+          </div>
+        </div>
+        <div class="state-info">
+          <h3>反应器状态</h3>
+          <div class="state-grid">
+            <div class="state-item"><span class="state-label">异养菌 X<sub>BH</sub></span><span class="state-val" id="stXbh">--</span> mg/L</div>
+            <div class="state-item"><span class="state-label">自养菌 X<sub>BA</sub></span><span class="state-val" id="stXba">--</span> mg/L</div>
+            <div class="state-item"><span class="state-label">慢速底物 X<sub>S</sub></span><span class="state-val" id="stXs">--</span> mg/L</div>
+            <div class="state-item"><span class="state-label">溶解氧 S<sub>O</sub></span><span class="state-val" id="stSo">--</span> mg/L</div>
+            <div class="state-item"><span class="state-label">硝态氮 S<sub>NO</sub></span><span class="state-val" id="stSno">--</span> mg/L</div>
+            <div class="state-item"><span class="state-label">MLSS</span><span class="state-val" id="stSS">--</span> mg/L</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="dashboard-section">
+      <div class="dashboard-grid">
+        <div class="panel health-panel">
+          <h2>系统健康度</h2>
+          <div class="health-gauge-wrap">
+            <div id="healthGauge" class="health-gauge health-good">
+              <div class="gauge-track">
+                <svg viewBox="0 0 120 70" class="gauge-svg">
+                  <path d="M10 65 A50 50 0 0 1 110 65" fill="none" stroke="rgba(37,58,94,0.5)" stroke-width="8" stroke-linecap="round"/>
+                  <path d="M10 65 A50 50 0 0 1 110 65" fill="none" stroke="url(#gaugeGrad)" stroke-width="8" stroke-linecap="round" class="gauge-fill"/>
+                  <defs>
+                    <linearGradient id="gaugeGrad" x1="0" y1="0" x2="1" y2="0">
+                      <stop offset="0%" stop-color="#e63946"/>
+                      <stop offset="50%" stop-color="#f0c808"/>
+                      <stop offset="100%" stop-color="#2ec4b6"/>
+                    </linearGradient>
+                  </defs>
+                </svg>
+              </div>
+              <div class="gauge-center">
+                <div id="healthScoreVal" class="gauge-value">--</div>
+                <div id="healthLabel" class="gauge-label">--</div>
+              </div>
+            </div>
+          </div>
+          <div id="alertContainer" class="alert-container"></div>
+        </div>
+
+        <div class="panel metrics-panel">
+          <h2>实时水质仪表盘</h2>
+          <div id="dashboardMetrics" class="metrics-grid"></div>
+        </div>
+
+        <div class="panel suggestions-panel">
+          <h2>操作建议</h2>
+          <ul id="suggestionList" class="suggestion-list"></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="trend-section">
+      <div class="panel">
+        <h2>历史趋势对比</h2>
+        <div class="chart-container">
+          <canvas id="trendChart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <section class="history-section">
+      <div class="panel">
+        <h2>历史快照</h2>
+        <div class="table-wrap">
+          <table id="historyTable">
+            <thead>
+              <tr>
+                <th>时间</th>
+                <th>回流比</th>
+                <th>曝气量</th>
+                <th>HRT</th>
+                <th>SRT</th>
+                <th>温度</th>
+                <th>COD去除率</th>
+                <th>NH₄⁺-N去除率</th>
+                <th>出水COD</th>
+                <th>出水NH₄⁺-N</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script src="/js/canvas.js"></script>
+  <script src="/js/dashboard.js"></script>
+  <script src="/js/trend.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>
